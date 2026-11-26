@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -23,6 +24,8 @@ namespace ClawAmbilight
         public static Engine Engine = null!;
         static Mutex? _mutex, _pyMutex;
         Forms.NotifyIcon _tray = null!;
+        Forms.ToolStripMenuItem _trayToggle = null!, _traySettings = null!, _trayExit = null!;
+        readonly List<Forms.ToolStripMenuItem> _trayModes = new();
         MainWindow? _win;  // only while the settings window is open
 
         [System.Runtime.InteropServices.DllImport("kernel32.dll")]
@@ -35,7 +38,19 @@ namespace ClawAmbilight
         public static void Main(string[] args)
         {
             int ri = Array.IndexOf(args, "--render");
-            if (ri >= 0 && ri + 1 < args.Length) { Render(args[ri + 1], args.Length > ri + 2 ? args[ri + 2] : ""); return; }
+            if (ri >= 0 && ri + 1 < args.Length)
+            {
+                string variant = "";
+                string? forceLang = null;
+                for (int i = ri + 2; i < args.Length; i++)
+                {
+                    if (args[i] == "--ru" || args[i] == "ru") forceLang = "ru";
+                    else if (args[i] == "--en" || args[i] == "en") forceLang = "en";
+                    else variant = args[i];
+                }
+                Render(args[ri + 1], variant, forceLang);
+                return;
+            }
             int ai = Array.IndexOf(args, "--set-autostart");  // --set-autostart on|off: the installer, no window
             if (ai >= 0 && ai + 1 < args.Length) { Autostart.Apply(args[ai + 1] == "on"); return; }
             _mutex = new Mutex(true, InstanceMutex, out bool first);
@@ -62,12 +77,14 @@ namespace ClawAmbilight
 
         /// <summary>Draws the settings window to a PNG without showing it (UI checks). Optional
         /// "static" / "battery" variants switch the visible state.</summary>
-        static void Render(string png, string variant)
+        static void Render(string png, string variant, string? forceLang = null)
         {
             var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.Startup += (_, _) =>
             {
                 var s = Settings.Load();
+                if (forceLang != null) s.Language = forceLang;
+                Lang.Apply(app.Resources, s.Language);
                 if (variant == "ambient") s.Mode = LightMode.Ambient;
                 if (variant is "static" or "picker") { s.Mode = LightMode.Static; s.StaticLeft = Settings.JoyConBlue; s.StaticRight = Settings.JoyConRed; s.BrightnessSource = BrightnessSource.Manual; s.Brightness = 60; }
                 if (variant == "buttons") { s.Mode = LightMode.Buttons; s.ButtonsColor = Settings.JoyConRed; s.BrightnessSource = BrightnessSource.Manual; s.Brightness = 60; }
@@ -81,7 +98,7 @@ namespace ClawAmbilight
                         demo[i * 3] = left ? 10 : 255; demo[i * 3 + 1] = left ? 185 : 60; demo[i * 3 + 2] = left ? 230 : 40;
                     }
                 Array.Copy(demo, Engine.Current, 27);
-                Engine.Status = "";
+                Engine.Status = EngineStatus.None;
                 var w = new MainWindow();
                 bool narrow = variant == "narrow";  // the portrait Claw layout, 690 DIP wide
                 if (narrow) Responsive.Preview(w, true);
@@ -91,6 +108,9 @@ namespace ClawAmbilight
                 var holder = new System.Windows.Controls.Border { Background = System.Windows.Media.Brushes.DimGray };
                 if (narrow) holder.Width = 690;  // the real window takes the full width, not just what it needs
                 foreach (var k in w.Resources.Keys) holder.Resources[k] = w.Resources[k];  // styles and theme brushes
+                holder.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Fg");
+                holder.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI"));
+                holder.SetValue(System.Windows.Documents.TextElement.FontSizeProperty, 13.0);
                 holder.Child = variant == "picker" ? w.PickerLeft.TakePopupContent() : root;
                 holder.Measure(new System.Windows.Size(variant == "picker" ? 300 : narrow ? 690 : 840, double.PositiveInfinity));
                 holder.Arrange(new System.Windows.Rect(holder.DesiredSize));
@@ -129,12 +149,25 @@ namespace ClawAmbilight
                 s.Save();
             }
             Autostart.Apply(s.Autostart);
+            Lang.Apply(Resources, s.Language);
             Engine = new Engine(s);
             _power = ClawAmbilight.MainWindow.CreatePowerWindow();  // display on/off -> pause, without any window open
 
-            _tray = new Forms.NotifyIcon { Icon = MakeIcon(), Text = "Подсветка ClawAmbilight", Visible = true };
+            _tray = new Forms.NotifyIcon { Icon = MakeIcon(), Visible = true };
             _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) ShowWindow(); };
             _tray.ContextMenuStrip = BuildMenu();
+            RefreshTrayTexts();
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, e) => Dispatcher.Invoke(() =>
+            {
+                if (e.Category == Microsoft.Win32.UserPreferenceCategory.Locale || Lang.Preference == "auto")
+                {
+                    if (Lang.Apply(Resources, Engine.Settings.Language))
+                    {
+                        RefreshTrayTexts();
+                        _win?.RefreshLanguage();
+                    }
+                }
+            });
 
             _watcher = new FileSystemWatcher(Settings.Dir, "settings.json") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName };
             _watcher.Changed += (_, _) => OnExternalChange();
@@ -172,6 +205,8 @@ namespace ClawAmbilight
                 var s = Settings.Load();
                 Engine.Settings = s;
                 Autostart.Apply(s.Autostart);
+                Lang.Apply(Resources, s.Language);
+                RefreshTrayTexts();
                 _win?.LoadFrom(s);
                 Log.Write("settings changed externally");
             });
@@ -212,28 +247,58 @@ namespace ClawAmbilight
             Responsive.BringToFront(_win);
         }
 
+        public void RefreshTrayTexts()
+        {
+            if (_tray != null)
+            {
+                string tip = Lang.S("TrayTip");
+                _tray.Text = tip.Length > 63 ? tip[..63] : tip;
+            }
+            if (_trayToggle != null) _trayToggle.Text = Lang.S("TrayToggle");
+            foreach (var item in _trayModes)
+            {
+                if (item.Tag is LightMode lm)
+                {
+                    item.Text = lm switch
+                    {
+                        LightMode.Ambient => Lang.S("ModeAmbient"),
+                        LightMode.Vibrant => Lang.S("ModeVibrant"),
+                        LightMode.Static => Lang.S("ModeStatic"),
+                        LightMode.Buttons => Lang.S("ModeButtons"),
+                        _ => ""
+                    };
+                }
+            }
+            if (_traySettings != null) _traySettings.Text = Lang.S("TraySettings");
+            if (_trayExit != null) _trayExit.Text = Lang.S("TrayExit");
+        }
+
         Forms.ContextMenuStrip BuildMenu()
         {
             var m = new Forms.ContextMenuStrip();
-            var toggle = new Forms.ToolStripMenuItem("Подсветка включена") { CheckOnClick = false };
-            toggle.Click += (_, _) => { var s = Engine.Settings.Clone(); s.Enabled = !s.Enabled; Apply(s); _win?.LoadFrom(s); };
-            m.Items.Add(toggle);
+            _trayToggle = new Forms.ToolStripMenuItem { CheckOnClick = false };
+            _trayToggle.Click += (_, _) => { var s = Engine.Settings.Clone(); s.Enabled = !s.Enabled; Apply(s); _win?.LoadFrom(s); };
+            m.Items.Add(_trayToggle);
             m.Items.Add(new Forms.ToolStripSeparator());
-            foreach (var (mode, name) in new[] { (LightMode.Ambient, "Мягкий"), (LightMode.Vibrant, "Яркий"), (LightMode.Static, "Один цвет"), (LightMode.Buttons, "Только кнопки") })
+            _trayModes.Clear();
+            foreach (var mode in new[] { LightMode.Ambient, LightMode.Vibrant, LightMode.Static, LightMode.Buttons })
             {
-                var item = new Forms.ToolStripMenuItem(name);
+                var item = new Forms.ToolStripMenuItem { Tag = mode };
                 item.Click += (_, _) => { var s = Engine.Settings.Clone(); s.Mode = mode; s.Enabled = true; Apply(s); _win?.LoadFrom(s); };
-                item.Tag = mode;
+                _trayModes.Add(item);
                 m.Items.Add(item);
             }
             m.Items.Add(new Forms.ToolStripSeparator());
-            m.Items.Add("Настройки", null, (_, _) => ShowWindow());
-            m.Items.Add("Выход", null, (_, _) => Quit());
+            _traySettings = new Forms.ToolStripMenuItem("", null, (_, _) => ShowWindow());
+            _trayExit = new Forms.ToolStripMenuItem("", null, (_, _) => Quit());
+            m.Items.Add(_traySettings);
+            m.Items.Add(_trayExit);
             m.Opening += (_, _) =>
             {
+                RefreshTrayTexts();
                 var s = Engine.Settings;
-                toggle.Checked = s.Enabled;
-                foreach (var it in m.Items) if (it is Forms.ToolStripMenuItem mi && mi.Tag is LightMode lm) mi.Checked = lm == s.Mode;
+                _trayToggle.Checked = s.Enabled;
+                foreach (var mi in _trayModes) if (mi.Tag is LightMode lm) mi.Checked = lm == s.Mode;
             };
             return m;
         }

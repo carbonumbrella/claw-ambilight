@@ -2,7 +2,7 @@
 ; Per-user install (no admin). If the .NET 10 Desktop Runtime is missing it is downloaded from
 ; Microsoft and installed (that step alone shows UAC).
 
-#define AppName "Подсветка Claw"
+#define AppName "ClawAmbilight"
 #define AppExe "ClawAmbilight.exe"
 #define AppVersion GetVersionNumbersString("..\publish\fd\ClawAmbilight.exe")
 #define RuntimeUrl "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe"
@@ -11,9 +11,9 @@
 AppId={{6C1B7E2A-4F3D-4C8E-9B5A-2E7D1C0A9F31}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppVerName={#AppName} {#AppVersion}
+AppVerName={cm:AppTitle} {#AppVersion}
 AppPublisher=Carbon108
-AppComments=Подсветка стиков и ABXY на MSI Claw по картинке на экране
+AppComments={cm:AppComments}
 DefaultDirName={localappdata}\Programs\ClawAmbilight
 DisableProgramGroupPage=yes
 DisableDirPage=auto
@@ -22,7 +22,7 @@ OutputDir=..\publish\installer
 OutputBaseFilename=ClawAmbilight-Setup-{#AppVersion}
 SetupIconFile=..\src\app.ico
 UninstallDisplayIcon={app}\{#AppExe}
-UninstallDisplayName={#AppName}
+UninstallDisplayName={cm:AppTitle}
 Compression=lzma2/ultra
 SolidCompression=yes
 WizardStyle=modern
@@ -33,17 +33,42 @@ CloseApplications=no
 
 [Languages]
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+ru.AppTitle=Подсветка Claw
+ru.AppComments=Подсветка стиков и ABXY на MSI Claw по картинке на экране
+ru.TaskAutostart=Запускать вместе с Windows (в трее)
+ru.TaskGroupExtra=Дополнительно:
+ru.TaskDesktop=Ярлык на рабочем столе
+ru.RunOpen=Открыть настройки подсветки
+ru.DlTitle=Загрузка .NET 10
+ru.DlDesc=Для работы нужна среда .NET 10 Desktop Runtime от Microsoft.
+ru.DlFail=Не удалось скачать .NET 10:
+ru.DlManual=Установите .NET 10 Desktop Runtime вручную с dotnet.microsoft.com.
+ru.InstallFail=.NET 10 не установился (код
+en.AppTitle=ClawAmbilight
+en.AppComments=Ambient LED backlighting for MSI Claw sticks and ABXY buttons
+en.TaskAutostart=Start with Windows (in tray)
+en.TaskGroupExtra=Additional options:
+en.TaskDesktop=Create desktop shortcut
+en.RunOpen=Open lighting settings
+en.DlTitle=Downloading .NET 10
+en.DlDesc=.NET 10 Desktop Runtime from Microsoft is required.
+en.DlFail=Failed to download .NET 10:
+en.DlManual=Install .NET 10 Desktop Runtime manually from dotnet.microsoft.com.
+en.InstallFail=.NET 10 installation failed (code
 
 [Tasks]
-Name: "autostart"; Description: "Запускать вместе с Windows (в трее)"; GroupDescription: "Дополнительно:"
-Name: "desktopicon"; Description: "Ярлык на рабочем столе"; GroupDescription: "Дополнительно:"
+Name: "autostart"; Description: "{cm:TaskAutostart}"; GroupDescription: "{cm:TaskGroupExtra}"
+Name: "desktopicon"; Description: "{cm:TaskDesktop}"; GroupDescription: "{cm:TaskGroupExtra}"
 
 [Files]
 Source: "..\publish\fd\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{autoprograms}\{cm:AppTitle}"; Filename: "{app}\{#AppExe}"
+Name: "{autodesktop}\{cm:AppTitle}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
 ; autostart is the per-user logon task "ClawAmbilight" (the Run key waits for the desktop in Xbox mode)
@@ -53,7 +78,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\{#AppExe}"; Parameters: "--set-autostart on"; Tasks: autostart; Flags: runhidden waituntilterminated
 Filename: "{app}\{#AppExe}"; Parameters: "--set-autostart off"; Tasks: not autostart; Flags: runhidden waituntilterminated
-Filename: "{app}\{#AppExe}"; Description: "Открыть настройки подсветки"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "{cm:RunOpen}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 ; graceful exit turns the LEDs off before the files go away
@@ -78,7 +103,7 @@ end;
 
 procedure InitializeWizard;
 begin
-  DownloadPage := CreateDownloadPage('Загрузка .NET 10', 'Для работы нужна среда .NET 10 Desktop Runtime от Microsoft.', nil);
+  DownloadPage := CreateDownloadPage(CustomMessage('DlTitle'), CustomMessage('DlDesc'), nil);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -95,8 +120,8 @@ begin
       try
         DownloadPage.Download;
       except
-        SuppressibleMsgBox('Не удалось скачать .NET 10: ' + AddPeriod(GetExceptionMessage) + #13#10 +
-          'Установите .NET 10 Desktop Runtime вручную с dotnet.microsoft.com.', mbError, MB_OK, IDOK);
+        SuppressibleMsgBox(CustomMessage('DlFail') + ' ' + AddPeriod(GetExceptionMessage) + #13#10 +
+          CustomMessage('DlManual'), mbError, MB_OK, IDOK);
         Result := False;
         Exit;
       end;
@@ -107,7 +132,7 @@ begin
     if not ShellExec('', ExpandConstant('{tmp}\windowsdesktop-runtime-win-x64.exe'), '/install /quiet /norestart', '',
                      SW_SHOW, ewWaitUntilTerminated, Code) or not RuntimeInstalled then
     begin
-      SuppressibleMsgBox('.NET 10 не установился (код ' + IntToStr(Code) + ').', mbError, MB_OK, IDOK);
+      SuppressibleMsgBox(CustomMessage('InstallFail') + ' ' + IntToStr(Code) + ').', mbError, MB_OK, IDOK);
       Result := False;
     end;
   end;

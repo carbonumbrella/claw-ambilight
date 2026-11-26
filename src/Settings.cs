@@ -32,6 +32,7 @@ namespace ClawAmbilight
         public const string JoyConBlue = "#0AB9E6", JoyConRed = "#FF3C28";  // Nintendo Switch neon Joy-Con
         public BatteryPolicy OnBattery { get; set; } = BatteryPolicy.Eco;
         public bool Autostart { get; set; } = true;
+        public string Language { get; set; } = "auto";
 
         static readonly JsonSerializerOptions Json = new()
         {
@@ -68,6 +69,7 @@ namespace ClawAmbilight
             s.StaticLeft ??= s.StaticColor;
             s.StaticRight ??= s.StaticColor;
             s.ButtonsColor ??= s.StaticRight;
+            s.Language = Lang.Normalize(s.Language);
             return s;
         }
 

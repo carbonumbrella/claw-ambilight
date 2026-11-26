@@ -38,7 +38,7 @@ namespace ClawAmbilight
                 _loading = false;
                 Changed();
             };
-            foreach (var rb in new[] { ModeAmbient, ModeVibrant, ModeStatic, ModeButtons, BrightDisplay, BrightManual, Fps15, Fps30, Fps60, BatNormal, BatEco, BatOff })
+            foreach (var rb in new[] { ModeAmbient, ModeVibrant, ModeStatic, ModeButtons, BrightDisplay, BrightManual, Fps15, Fps30, Fps60, BatNormal, BatEco, BatOff, LangAuto, LangRu, LangEn })
                 rb.Checked += (_, _) => Changed();
             foreach (var (rb, policy) in new[] { (BatNormal, BatteryPolicy.Normal), (BatEco, BatteryPolicy.Eco), (BatOff, BatteryPolicy.Off) })
                 rb.Click += (_, _) => { _battery = policy; Changed(); };  // a click by the user, not the mode sync below
@@ -81,11 +81,19 @@ namespace ClawAmbilight
             _battery = s.OnBattery;
             (s.OnBattery switch { BatteryPolicy.Normal => BatNormal, BatteryPolicy.Off => BatOff, _ => BatEco }).IsChecked = true;
             AutostartSwitch.IsChecked = s.Autostart;
+            string normLang = Lang.Normalize(s.Language);
+            (normLang == "ru" ? LangRu : normLang == "en" ? LangEn : LangAuto).IsChecked = true;
             PickerLeft.SetHex(s.StaticLeft ?? s.StaticColor);
             PickerRight.SetHex(s.StaticRight ?? s.StaticColor);
             PickerButtons.SetHex(s.ButtonsColor ?? s.StaticColor);
             _loading = false;
+            RefreshLanguage();
+        }
+
+        public void RefreshLanguage()
+        {
             UpdateLabels();
+            RenderPreviewOnce();
         }
 
         Settings Collect()
@@ -101,6 +109,7 @@ namespace ClawAmbilight
             s.Fps = Fps15.IsChecked == true ? 15 : Fps60.IsChecked == true ? 60 : 30;
             s.OnBattery = _battery;
             s.Autostart = AutostartSwitch.IsChecked == true;
+            s.Language = LangRu.IsChecked == true ? "ru" : LangEn.IsChecked == true ? "en" : "auto";
             s.StaticLeft = PickerLeft.Hex;
             s.StaticRight = PickerRight.Hex;
             s.ButtonsColor = PickerButtons.Hex;
@@ -110,17 +119,25 @@ namespace ClawAmbilight
         void Changed()
         {
             if (_loading) return;
+            var collected = Collect();
+            if (Lang.Apply(Application.Current.Resources, collected.Language))
+                ((App)Application.Current).RefreshTrayTexts();
             UpdateLabels();
-            App.Engine.Settings = Collect();  // instant effect; the file write is debounced
+            RenderPreviewOnce();
+            App.Engine.Settings = collected;  // instant effect; the file write is debounced
             _saveDelay.Stop(); _saveDelay.Start();
         }
 
         void UpdateLabels()
         {
             bool manual = BrightManual.IsChecked == true;
-            BrightText.Text = manual ? $"{BrightSlider.Value:0}%" : $"до {BrightSlider.Value:0}% экрана";
-            SatText.Text = $"×{SatSlider.Value:0.0}";
-            SmoothText.Text = SmoothSlider.Value <= 3 ? "плавно" : SmoothSlider.Value >= 8 ? "мгновенно" : "средне";
+            BrightText.Text = manual
+                ? string.Format(Lang.Culture, "{0:0}%", BrightSlider.Value)
+                : Lang.F("BrightDisplayFmt", BrightSlider.Value);
+            SatText.Text = string.Format(Lang.Culture, "×{0:0.0}", SatSlider.Value);
+            SmoothText.Text = SmoothSlider.Value <= 3 ? Lang.S("SmoothSlow")
+                : SmoothSlider.Value >= 8 ? Lang.S("SmoothInstant")
+                : Lang.S("SmoothMid");
             SatSlider.IsEnabled = ModeAmbient.IsChecked == true;
             bool fixedColor = ModeStatic.IsChecked == true || ModeButtons.IsChecked == true;
             Swatches.Visibility = ModeStatic.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -199,7 +216,17 @@ namespace ClawAmbilight
                 _ledGlows[i].Fill = glow;
             }
             _previewValid = true;
-            string status = App.Engine.Status;
+            string status = App.Engine.Status switch
+            {
+                EngineStatus.Off => Lang.S("StOff"),
+                EngineStatus.PausedLocked => Lang.S("StLocked"),
+                EngineStatus.PausedScreenOff => Lang.S("StScreenOff"),
+                EngineStatus.OffOnBattery => Lang.S("StBatOff"),
+                EngineStatus.EcoOnBattery => Lang.S("StBatEco"),
+                EngineStatus.CaptureUnavailable => Lang.S("StNoCap"),
+                EngineStatus.LedNotFound => Lang.S("StNoLed"),
+                _ => ""
+            };
             if (StatusText.Text != status) StatusText.Text = status;
         }
 

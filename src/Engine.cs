@@ -7,13 +7,25 @@ using Microsoft.Win32;
 
 namespace ClawAmbilight
 {
+    public enum EngineStatus
+    {
+        None,
+        Off,
+        PausedLocked,
+        PausedScreenOff,
+        OffOnBattery,
+        EcoOnBattery,
+        CaptureUnavailable,
+        LedNotFound
+    }
+
     /// <summary>Background loop: capture -> colors -> smoothing -> HID. Applies the battery policy,
     /// pauses on lock / display off, follows the display backlight when asked.</summary>
     public sealed class Engine : IDisposable
     {
         public volatile Settings Settings;
         public readonly float[] Current = new float[27];   // smoothed LED colors (for the UI preview)
-        public volatile string Status = "";
+        public volatile EngineStatus Status = EngineStatus.None;
         public volatile bool DisplayOff;
 
         readonly HidLeds _leds = new();
@@ -64,8 +76,10 @@ namespace ClawAmbilight
                 if (!active)
                 {
                     if (!dark) { _leds.Off(); dark = true; lastSent = null; Array.Clear(Current); }
-                    Status = !s.Enabled ? "Выключено" : _locked ? "Пауза: экран заблокирован"
-                        : DisplayOff ? "Пауза: экран погашен" : "Выключено на батарее";
+                    Status = !s.Enabled ? EngineStatus.Off
+                        : _locked ? EngineStatus.PausedLocked
+                        : DisplayOff ? EngineStatus.PausedScreenOff
+                        : EngineStatus.OffOnBattery;
                     Thread.Sleep(300);
                     continue;
                 }
@@ -78,7 +92,7 @@ namespace ClawAmbilight
                     targets = s.Mode == LightMode.Buttons
                         ? ButtonsTargets(s.ButtonsColor ?? s.StaticColor)
                         : StaticTargets(s.StaticLeft ?? s.StaticColor, s.StaticRight ?? s.StaticColor);
-                    Status = "";  // header shows only pauses and problems
+                    Status = EngineStatus.None;  // header shows only pauses and problems
                     Thread.Sleep(50);
                 }
                 else
@@ -87,11 +101,11 @@ namespace ClawAmbilight
                     {
                         float[]? grid = cap.Next(Math.Max(5, 1000 / fps));
                         if (grid != null) targets = ColorEngine.Targets(grid, cap.Width, cap.Height, s.Mode, s.Saturation, ScreenArea.Crop());
-                        Status = battery && s.OnBattery == BatteryPolicy.Eco ? "Экономно на батарее" : "";
+                        Status = battery && s.OnBattery == BatteryPolicy.Eco ? EngineStatus.EcoOnBattery : EngineStatus.None;
                     }
                     catch (Exception e)
                     {
-                        Status = "Захват экрана недоступен, повтор...";
+                        Status = EngineStatus.CaptureUnavailable;
                         Log.Write("capture: " + e.Message);
                         Thread.Sleep(1000);
                         continue;
@@ -123,7 +137,7 @@ namespace ClawAmbilight
                         if (lastSent == null) Log.Write($"LEDs updated (brightness {bright}%)");
                         lastSent = bytes; lastBright = bright;
                     }
-                    else { Status = "Контроллер подсветки не найден"; Log.Write("HID write failed"); Thread.Sleep(1000); }
+                    else { Status = EngineStatus.LedNotFound; Log.Write("HID write failed"); Thread.Sleep(1000); }
                 }
 
                 // While colors are still easing toward the target keep ticking at the frame rate;

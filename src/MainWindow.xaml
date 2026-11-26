@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ClawAmbilight"
-        Title="Подсветка Claw" Width="840" SizeToContent="Height" ResizeMode="NoResize"
+        Title="{DynamicResource Str_AppTitle}" Width="840" SizeToContent="Height" ResizeMode="NoResize"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         WindowStartupLocation="CenterScreen" ShowInTaskbar="True"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" Foreground="{DynamicResource Fg}">
@@ -189,11 +189,11 @@
       <Grid x:Name="TitleBar" Background="Transparent">
         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal">
-          <TextBlock Text="Подсветка Claw" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <TextBlock Text="{DynamicResource Str_AppTitle}" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
           <TextBlock x:Name="StatusText" Foreground="{DynamicResource Sub}" FontSize="12" Margin="12,3,0,0" VerticalAlignment="Center"/>
         </StackPanel>
         <CheckBox x:Name="EnabledSwitch" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <Button x:Name="CloseBtn" Grid.Column="2" Width="30" Height="30" Cursor="Hand" ToolTip="Свернуть в трей" VerticalAlignment="Center">
+        <Button x:Name="CloseBtn" Grid.Column="2" Width="30" Height="30" Cursor="Hand" ToolTip="{DynamicResource Str_CloseTip}" VerticalAlignment="Center">
           <Button.Template>
             <ControlTemplate TargetType="Button">
               <Border x:Name="B" CornerRadius="15" Background="{DynamicResource Ghost}">
@@ -216,35 +216,35 @@
           <Border CornerRadius="14" Background="{DynamicResource Card}" Margin="0,10,0,0" Height="120">
             <Canvas x:Name="Preview" Width="360" Height="120"/>
           </Border>
-          <TextBlock Text="РЕЖИМ" Style="{StaticResource Label}"/>
+          <TextBlock Text="{DynamicResource Str_SecMode}" Style="{StaticResource Label}"/>
           <Border Style="{StaticResource SegBox}">
             <UniformGrid Rows="1">
-              <RadioButton x:Name="ModeAmbient" Content="Мягкий" GroupName="mode" Style="{StaticResource Seg}"/>
-              <RadioButton x:Name="ModeVibrant" Content="Яркий" GroupName="mode" Style="{StaticResource Seg}"/>
-              <RadioButton x:Name="ModeStatic" Content="Один цвет" GroupName="mode" Style="{StaticResource Seg}"/>
-              <RadioButton x:Name="ModeButtons" Content="Кнопки" GroupName="mode" Style="{StaticResource Seg}" ToolTip="Светятся только кнопки ABXY, стики погашены"/>
+              <RadioButton x:Name="ModeAmbient" Content="{DynamicResource Str_ModeAmbient}" GroupName="mode" Style="{StaticResource Seg}"/>
+              <RadioButton x:Name="ModeVibrant" Content="{DynamicResource Str_ModeVibrant}" GroupName="mode" Style="{StaticResource Seg}"/>
+              <RadioButton x:Name="ModeStatic" Content="{DynamicResource Str_ModeStatic}" GroupName="mode" Style="{StaticResource Seg}"/>
+              <RadioButton x:Name="ModeButtons" Content="{DynamicResource Str_ModeButtons}" GroupName="mode" Style="{StaticResource Seg}" ToolTip="{DynamicResource Str_ModeButtonsTip}"/>
             </UniformGrid>
           </Border>
           <StackPanel x:Name="ButtonsBlock">
-            <TextBlock Text="ЦВЕТ" Style="{StaticResource Label}"/>
+            <TextBlock Text="{DynamicResource Str_SecColor}" Style="{StaticResource Label}"/>
             <local:ColorPicker x:Name="PickerButtons" HorizontalAlignment="Left" Margin="0,2,0,0"/>
-            <TextBlock Text="кнопки ABXY, стики погашены" FontSize="11" Foreground="{DynamicResource Sub}" Margin="2,5,0,0"/>
+            <TextBlock Text="{DynamicResource Str_ButtonsSub}" FontSize="11" Foreground="{DynamicResource Sub}" Margin="2,5,0,0"/>
           </StackPanel>
           <StackPanel x:Name="Swatches">
-            <TextBlock Text="ЦВЕТА" Style="{StaticResource Label}"/>
+            <TextBlock Text="{DynamicResource Str_SecColors}" Style="{StaticResource Label}"/>
             <Grid Margin="0,2,0,0">
               <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
               <StackPanel>
                 <local:ColorPicker x:Name="PickerLeft" HorizontalAlignment="Left"/>
-                <TextBlock Text="левый стик" FontSize="11" Foreground="{DynamicResource Sub}" Margin="2,5,0,0"/>
+                <TextBlock Text="{DynamicResource Str_LeftStickSub}" FontSize="11" Foreground="{DynamicResource Sub}" Margin="2,5,0,0"/>
               </StackPanel>
               <StackPanel Grid.Column="2">
                 <local:ColorPicker x:Name="PickerRight" HorizontalAlignment="Left"/>
-                <TextBlock Text="правый стик и ABXY" FontSize="11" Foreground="{DynamicResource Sub}" Margin="2,5,0,0"/>
+                <TextBlock Text="{DynamicResource Str_RightStickSub}" FontSize="11" Foreground="{DynamicResource Sub}" Margin="2,5,0,0"/>
               </StackPanel>
             </Grid>
-            <Button x:Name="JoyConBtn" Content="Как Joy-Con" Margin="0,14,0,0"
-                    ToolTip="Неоновый синий слева, неоновый красный справа (Nintendo Switch)">
+            <Button x:Name="JoyConBtn" Content="{DynamicResource Str_JoyCon}" Margin="0,14,0,0"
+                    ToolTip="{DynamicResource Str_JoyConTip}">
               <Button.Template>
                 <ControlTemplate TargetType="Button">
                   <Border x:Name="B" CornerRadius="10" Height="34" Cursor="Hand">
@@ -265,7 +265,7 @@
           </StackPanel>
           <!-- screen capture rate: meaningless for a fixed color, hidden in "Один цвет" and "Кнопки" -->
           <StackPanel x:Name="FpsBlock">
-            <TextBlock Text="ЧАСТОТА ОБНОВЛЕНИЯ" Style="{StaticResource Label}"/>
+            <TextBlock Text="{DynamicResource Str_SecFps}" Style="{StaticResource Label}"/>
             <Border Style="{StaticResource SegBox}">
               <UniformGrid Rows="1">
                 <RadioButton x:Name="Fps15" Content="15 FPS" GroupName="fps" Style="{StaticResource Seg}"/>
@@ -278,49 +278,60 @@
 
         <!-- right: brightness and fine tuning -->
         <StackPanel Grid.Column="2">
-          <TextBlock Text="ЯРКОСТЬ" Style="{StaticResource Label}" Margin="4,10,0,4"/>
+          <TextBlock Text="{DynamicResource Str_SecBright}" Style="{StaticResource Label}" Margin="4,10,0,4"/>
           <Border Style="{StaticResource SegBox}">
             <UniformGrid Rows="1">
-              <RadioButton x:Name="BrightDisplay" Content="Как у экрана" GroupName="bsrc" Style="{StaticResource Seg}"/>
-              <RadioButton x:Name="BrightManual" Content="Вручную" GroupName="bsrc" Style="{StaticResource Seg}"/>
+              <RadioButton x:Name="BrightDisplay" Content="{DynamicResource Str_BrightDisplay}" GroupName="bsrc" Style="{StaticResource Seg}"/>
+              <RadioButton x:Name="BrightManual" Content="{DynamicResource Str_BrightManual}" GroupName="bsrc" Style="{StaticResource Seg}"/>
             </UniformGrid>
           </Border>
           <Grid Margin="0,4,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="104"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto" MinWidth="104"/></Grid.ColumnDefinitions>
             <Slider x:Name="BrightSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"/>
-            <TextBlock x:Name="BrightText" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource Sub}"/>
+            <TextBlock x:Name="BrightText" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource Sub}" Margin="8,0,0,0"/>
           </Grid>
-          <TextBlock Text="НАСЫЩЕННОСТЬ (МЯГКИЙ РЕЖИМ)" Style="{StaticResource Label}"/>
+          <TextBlock Text="{DynamicResource Str_SecSat}" Style="{StaticResource Label}"/>
           <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="104"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto" MinWidth="104"/></Grid.ColumnDefinitions>
             <Slider x:Name="SatSlider" Minimum="0.5" Maximum="3" SmallChange="0.1" LargeChange="0.5"/>
-            <TextBlock x:Name="SatText" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource Sub}"/>
+            <TextBlock x:Name="SatText" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource Sub}" Margin="8,0,0,0"/>
           </Grid>
-          <TextBlock Text="СКОРОСТЬ РЕАКЦИИ" Style="{StaticResource Label}"/>
+          <TextBlock Text="{DynamicResource Str_SecSmooth}" Style="{StaticResource Label}"/>
           <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="104"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto" MinWidth="104"/></Grid.ColumnDefinitions>
             <Slider x:Name="SmoothSlider" Minimum="1" Maximum="10" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="1"/>
-            <TextBlock x:Name="SmoothText" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource Sub}"/>
+            <TextBlock x:Name="SmoothText" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource Sub}" Margin="8,0,0,0"/>
           </Grid>
-          <TextBlock Text="НА БАТАРЕЕ" Style="{StaticResource Label}"/>
+          <TextBlock Text="{DynamicResource Str_SecBat}" Style="{StaticResource Label}"/>
           <Border Style="{StaticResource SegBox}">
             <UniformGrid Rows="1">
-              <RadioButton x:Name="BatNormal" Content="Как от сети" GroupName="bat" Style="{StaticResource Seg}"/>
-              <RadioButton x:Name="BatEco" Content="Экономно" GroupName="bat" Style="{StaticResource Seg}"/>
-              <RadioButton x:Name="BatOff" Content="Выключать" GroupName="bat" Style="{StaticResource Seg}"/>
+              <RadioButton x:Name="BatNormal" Content="{DynamicResource Str_BatNormal}" GroupName="bat" Style="{StaticResource Seg}"/>
+              <RadioButton x:Name="BatEco" Content="{DynamicResource Str_BatEco}" GroupName="bat" Style="{StaticResource Seg}"/>
+              <RadioButton x:Name="BatOff" Content="{DynamicResource Str_BatOff}" GroupName="bat" Style="{StaticResource Seg}"/>
             </UniformGrid>
           </Border>
           <Grid Margin="4,12,0,0">
-            <TextBlock Text="Запускать вместе с Windows" VerticalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource Str_Autostart}" VerticalAlignment="Center"/>
             <CheckBox x:Name="AutostartSwitch" Style="{StaticResource Switch}" HorizontalAlignment="Right"/>
+          </Grid>
+          <Grid Margin="4,10,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Text="{DynamicResource Str_LangLabel}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <Border Grid.Column="1" Style="{StaticResource SegBox}" Width="156">
+              <UniformGrid Rows="1">
+                <RadioButton x:Name="LangAuto" Content="{DynamicResource Str_LangAuto}" Tag="auto" GroupName="uilang" Style="{StaticResource Seg}"/>
+                <RadioButton x:Name="LangRu" Content="RU" Tag="ru" GroupName="uilang" Style="{StaticResource Seg}"/>
+                <RadioButton x:Name="LangEn" Content="EN" Tag="en" GroupName="uilang" Style="{StaticResource Seg}"/>
+              </UniformGrid>
+            </Border>
           </Grid>
         </StackPanel>
       </Grid>
 
       <Grid Margin="0,16,0,0">
         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/></Grid.ColumnDefinitions>
-        <Button x:Name="QuitBtn" Content="Выйти и погасить" Style="{StaticResource Flat}" Background="{DynamicResource Ghost}" Foreground="{DynamicResource Fg}"/>
-        <Button x:Name="HideBtn" Grid.Column="2" Content="Свернуть в трей" Style="{StaticResource Flat}" Background="{DynamicResource Accent}" Foreground="White"/>
+        <Button x:Name="QuitBtn" Content="{DynamicResource Str_QuitBtn}" Style="{StaticResource Flat}" Background="{DynamicResource Ghost}" Foreground="{DynamicResource Fg}"/>
+        <Button x:Name="HideBtn" Grid.Column="2" Content="{DynamicResource Str_HideBtn}" Style="{StaticResource Flat}" Background="{DynamicResource Accent}" Foreground="White"/>
       </Grid>
     </StackPanel>
     </ScrollViewer>
